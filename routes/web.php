@@ -15,7 +15,7 @@ use App\Http\Controllers\OrderController;
 */
 
 Route::get('/', function () {
-    $games = \App\Models\Product::select('game_name')->where('is_active', 1)->distinct()->get();
+    $games = \App\Models\Category::orderBy('name', 'asc')->get();
     return view('home', compact('games'));
 });
 
@@ -39,6 +39,18 @@ Route::get('/success/{order_id}', function ($order_id) {
     $transaction = \App\Models\Transaction::where('order_id', $order_id)->firstOrFail();
     return view('success', compact('transaction'));
 });
+
+Route::get('/cek-pesanan', function () {
+    return view('cek-pesanan');
+});
+
+Route::post('/cek-pesanan', function (\Illuminate\Http\Request $request) {
+    $transaction = \App\Models\Transaction::where('order_id', $request->order_id)->first();
+    if ($transaction) {
+        return redirect('/success/' . $transaction->order_id);
+    }
+    return back()->withErrors('Pesanan dengan Order ID tersebut tidak ditemukan.');
+});
 // Auth Routes
 Route::get('/login', [\App\Http\Controllers\AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [\App\Http\Controllers\AuthController::class, 'login']);
@@ -53,11 +65,20 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->group(function () {
     Route::get('/products', [\App\Http\Controllers\AdminController::class, 'products']);
     Route::post('/products/sync', [\App\Http\Controllers\AdminController::class, 'syncProducts']);
     Route::post('/products/update/{id}', [\App\Http\Controllers\AdminController::class, 'updateMargin']);
+
+    Route::get('/categories', [\App\Http\Controllers\AdminController::class, 'categories']);
+    Route::post('/categories/update/{id}', [\App\Http\Controllers\AdminController::class, 'updateCategory']);
     
     Route::get('/transactions', [\App\Http\Controllers\AdminController::class, 'transactions']);
     
     Route::get('/settings', function () {
-        return view('admin.dashboard'); // Placeholder
+        return view('admin.dashboard', [
+            'revenueToday' => 0,
+            'totalTransactions' => 0,
+            'successTransactions' => 0,
+            'pendingTransactions' => 0,
+            'recentTransactions' => collect()
+        ]); 
     });
 });
 Route::post('/checkout', [OrderController::class, 'checkout']);

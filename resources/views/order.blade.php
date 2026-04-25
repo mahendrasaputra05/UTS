@@ -1,232 +1,241 @@
 @extends('layouts.app')
 
+@php
+    $providers = ['axis', 'xl', 'indosat', 'telkomsel', 'tri', '3', 'smartfren', 'by.u', 'dana', 'ovo', 'gopay', 'go pay'];
+    $isProvider = in_array(strtolower($game), $providers);
+@endphp
+
 @section('title', 'Topup ' . ucfirst(str_replace('-', ' ', $game)))
 
 @section('content')
 <div class="container">
-
-    <!-- STEP 1 -->
-    <div class="card mb-4">
-        <h3>1. Masukkan Data</h3>
-
-        <input type="text" name="user_id_game" class="form-control mb-2" placeholder="User ID">
-        <input type="text" name="zone_id" class="form-control" placeholder="Zone ID">
-
-        <!-- HIDDEN -->
-        <input type="hidden" id="sku">
-        <input type="hidden" id="payment_method">
-    </div>
-
-    <!-- STEP 2 -->
-    <div class="card mb-4">
-        <h3>2. Pilih Nominal</h3>
-
-        <div class="grid grid-cols-3">
-            @forelse($products as $index => $item)
-            <div class="select-item {{ $index == 0 ? 'active' : '' }}" onclick="selectItem(this,'item','{{ $item->sku }}',{{ $item->price_sell }})">
-                💎 {{ $item->item_name }} <br> Rp {{ number_format($item->price_sell, 0, ',', '.') }}
+    <div class="order-layout">
+        
+        <!-- MAIN CONTENT (LEFT) -->
+        <div class="order-main">
+            <!-- Hero Game -->
+            <div class="card mb-4" style="background: linear-gradient(45deg, rgba(255, 159, 67, 0.1), transparent); border-left: 4px solid var(--primary);">
+                <h2 style="margin-bottom: 5px;">Topup {{ ucfirst(str_replace('-', ' ', $game)) }}</h2>
+                <p class="text-muted" style="font-size: 0.9rem; margin:0;">Pilih item dan masukkan {{ $isProvider ? 'Nomor Tujuan' : 'ID Anda' }} untuk memproses pesanan secara instan.</p>
             </div>
-            @empty
-            <div class="col-span-3 text-center py-4">Produk tidak tersedia untuk game ini.</div>
-            @endforelse
-        </div>
-    </div>
-
-    <!-- STEP 3 -->
-    <div class="card mb-4">
-        <h3>3. Pilih Pembayaran</h3>
-
-        <div class="grid grid-cols-3">
-            <div class="select-item active" onclick="selectItem(this,'payment',null,null,'gopay')">GoPay</div>
-            <div class="select-item" onclick="selectItem(this,'payment',null,null,'dana')">DANA</div>
-            <div class="select-item" onclick="selectItem(this,'payment',null,null,'ovo')">OVO</div>
-            <div class="select-item" onclick="selectItem(this,'payment',null,null,'bca_va')">BCA VA</div>
-            <div class="select-item" onclick="selectItem(this,'payment',null,null,'bni_va')">BNI VA</div>
-        </div>
-    </div>
-
-    <!-- TOTAL -->
-    <div class="card">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <small>Total</small>
-                <h2 id="total">
-                    @if($products->isNotEmpty())
-                        Rp {{ number_format($products->first()->price_sell, 0, ',', '.') }}
-                    @else
-                        Rp 0
-                    @endif
-                </h2>
-            </div>
-
-            <button id="pay-button" class="btn btn-primary">
-                Beli Sekarang
-            </button>
-        </div>
-    </div>
-
-    <!-- Modal Konfirmasi -->
-    <div id="confirmModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="card" style="width: 100%; max-width: 400px; padding: 30px;">
-            <h3 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Konfirmasi Pesanan</h3>
             
-            <div style="margin-bottom: 10px; display: flex; justify-content: space-between;">
-                <span class="text-muted">Nickname</span>
-                <span id="modal-nickname" style="font-weight: bold; color: var(--primary-color);"></span>
-            </div>
-            <div style="margin-bottom: 10px; display: flex; justify-content: space-between;">
-                <span class="text-muted">ID Tujuan</span>
-                <span id="modal-id" style="font-weight: bold;"></span>
-            </div>
-            <div style="margin-bottom: 10px; display: flex; justify-content: space-between;">
-                <span class="text-muted">Item</span>
-                <span id="modal-item" style="font-weight: bold;"></span>
-            </div>
-            <div style="margin-bottom: 20px; display: flex; justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 10px;">
-                <span class="text-muted">Total Bayar</span>
-                <span id="modal-price" style="font-weight: bold; font-size: 1.2rem;"></span>
-            </div>
-
-            <div style="display: flex; gap: 10px;">
-                <button class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('confirmModal').style.display='none'">Batal</button>
-                <button id="btn-lanjut-bayar" class="btn btn-primary" style="flex: 1;">Bayar Sekarang</button>
+            <h3 class="mb-3">1. Pilih Item</h3>
+            <!-- Product Grid -->
+            <div class="grid grid-cols-3 mb-4">
+                @forelse($products as $item)
+                <div class="product-card">
+                    <div style="font-weight: 600; font-size: 1.1rem; color: #fff;">
+                        {{ $isProvider ? '📱' : '💎' }} {{ $item->item_name }}
+                    </div>
+                    <div class="price">Rp {{ number_format($item->price_sell, 0, ',', '.') }}</div>
+                    <button class="add-btn" onclick="openModal('{{ $item->sku }}', '{{ $item->item_name }}', {{ $item->price_sell }})">Tambah Item</button>
+                </div>
+                @empty
+                <div class="col-span-3 card text-center py-5">
+                    <p class="text-muted" style="margin:0;">Produk tidak tersedia untuk game ini.</p>
+                </div>
+                @endforelse
             </div>
         </div>
-    </div>
 
+        <!-- SIDEBAR (RIGHT) -->
+        <div class="order-sidebar">
+            <div class="card" style="border-top: 4px solid var(--primary);">
+                <h3 class="mb-3" style="font-size: 1.2rem;">Ringkasan Pesanan</h3>
+                
+                <div id="summary-empty" class="text-center py-4">
+                    <div style="font-size: 2.5rem; opacity: 0.2; margin-bottom: 10px;">🛒</div>
+                    <p class="text-muted" style="font-size: 0.9rem; margin:0;">Belum ada item yang dipilih. Silakan pilih produk terlebih dahulu.</p>
+                </div>
+                
+                <div id="summary-content" style="display:none;">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Item</span>
+                        <span id="summary-item" style="font-weight:bold; text-align:right;">-</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">{{ $isProvider ? 'Nomor Tujuan' : 'ID Game' }}</span>
+                        <span id="summary-id" style="font-weight:bold; text-align:right;">-</span>
+                    </div>
+                    
+                    <hr style="border-color: var(--border-color); margin: 15px 0;">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Total Bayar</span>
+                        <span id="summary-price" style="font-size: 1.5rem; font-weight:800; color: var(--primary);">Rp 0</span>
+                    </div>
+
+                    <h4 class="mb-2 mt-4" style="font-size: 1rem;">2. Pilih Pembayaran</h4>
+                    <div class="payment-box active" onclick="selectPayment(this, 'gopay')">
+                        <span style="font-weight: 600; color: #fff;">GoPay</span>
+                        <span style="opacity: 0.5;">📱</span>
+                    </div>
+                    <div class="payment-box" onclick="selectPayment(this, 'dana')">
+                        <span style="font-weight: 600; color: #fff;">DANA</span>
+                        <span style="opacity: 0.5;">💳</span>
+                    </div>
+                    <div class="payment-box" onclick="selectPayment(this, 'ovo')">
+                        <span style="font-weight: 600; color: #fff;">OVO</span>
+                        <span style="opacity: 0.5;">💜</span>
+                    </div>
+                    <div class="payment-box" onclick="selectPayment(this, 'qris')">
+                        <span style="font-weight: 600; color: #fff;">QRIS</span>
+                        <span style="opacity: 0.5;">🔳</span>
+                    </div>
+                    
+                    <button id="pay-button" class="btn btn-primary" style="width: 100%; margin-top: 15px; padding: 15px; font-size: 1.1rem; box-shadow: 0 5px 20px rgba(255,159,67,0.4);">
+                        Checkout Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+    </div>
 </div>
+
+<!-- ACCOUNT DATA MODAL -->
+<div id="accountModal" class="custom-modal-overlay">
+    <div class="custom-modal">
+        <h3 class="mb-3">Detail {{ $isProvider ? 'Tujuan' : 'Akun Game' }}</h3>
+        <p class="text-muted mb-4" style="font-size: 0.9rem;">Anda memilih <span id="modal-target-item" style="color: var(--primary); font-weight:bold;"></span>. Silakan masukkan {{ $isProvider ? 'Nomor' : 'ID Game' }} Anda.</p>
+        
+        @if($isProvider)
+        <div class="form-group">
+            <label class="form-label">Nomor HP <span style="color:#ff4757;">*</span></label>
+            <input type="text" id="input_user_id" class="form-control" placeholder="Contoh: 08123456789" required>
+        </div>
+        <input type="hidden" id="input_zone_id" value="">
+        @else
+        <div class="form-group">
+            <label class="form-label">User ID <span style="color:#ff4757;">*</span></label>
+            <input type="text" id="input_user_id" class="form-control" placeholder="Masukkan ID Game" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Zone ID / Server</label>
+            <input type="text" id="input_zone_id" class="form-control" placeholder="Kosongkan jika tidak ada">
+        </div>
+        @endif
+        
+        <!-- HIDDEN DATA STATE -->
+        <input type="hidden" id="temp_sku">
+        <input type="hidden" id="temp_price">
+        <input type="hidden" id="temp_item_name">
+        <input type="hidden" id="selected_payment" value="gopay">
+        
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-outline" style="flex:1; border-color: rgba(255,255,255,0.2);" onclick="closeModal()">Batal</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="confirmItem()">Konfirmasi</button>
+        </div>
+    </div>
+</div>
+
 @endsection
 
-
 @push('scripts')
-
-<!-- MIDTRANS -->
-<script src="https://app.sandbox.midtrans.com/snap/snap.js"
-        data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
-
+<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
 <script>
-
-// DEFAULT
-@if($products->isNotEmpty())
-document.getElementById('sku').value = '{{ $products->first()->sku }}';
-document.getElementById('total').innerText = "Rp {{ number_format($products->first()->price_sell, 0, ',', '.') }}";
-@endif
-document.getElementById('payment_method').value = 'gopay';
-
-// SELECT ITEM / PAYMENT
-function selectItem(element, type, sku = null, price = null, payment = null) {
-
-    let items = element.parentElement.querySelectorAll('.select-item');
-    items.forEach(el => el.classList.remove('active'));
-    element.classList.add('active');
-
-    if (type === 'item') {
-        document.getElementById('sku').value = sku;
-        document.getElementById('total').innerText = "Rp " + price.toLocaleString('id-ID');
+    // 1. Modal Logic
+    function openModal(sku, itemName, price) {
+        document.getElementById('temp_sku').value = sku;
+        document.getElementById('temp_item_name').value = itemName;
+        document.getElementById('temp_price').value = price;
+        
+        document.getElementById('modal-target-item').innerText = itemName;
+        document.getElementById('accountModal').classList.add('active');
+        
+        // Auto focus
+        setTimeout(() => document.getElementById('input_user_id').focus(), 100);
     }
 
-    if (type === 'payment') {
-        document.getElementById('payment_method').value = payment;
+    function closeModal() {
+        document.getElementById('accountModal').classList.remove('active');
     }
-}
 
-
-// CLICK BAYAR -> CEK NICKNAME
-document.getElementById('pay-button').addEventListener('click', function () {
-
-    let sku = document.getElementById('sku').value;
-    let user_id_game = document.querySelector('[name="user_id_game"]').value;
-    let zone_id = document.querySelector('[name="zone_id"]').value;
-
-    if (!sku) { alert("Pilih nominal dulu!"); return; }
-    if (!user_id_game) { alert("User ID wajib diisi!"); return; }
-
-    let btn = this;
-    btn.innerHTML = "Mengecek ID...";
-    btn.disabled = true;
-
-    let formData = new FormData();
-    formData.append('sku', sku);
-    formData.append('user_id_game', user_id_game);
-    formData.append('zone_id', zone_id);
-    formData.append('_token', '{{ csrf_token() }}');
-
-    fetch('{{ url("/check-nickname") }}', { method: 'POST', body: formData })
-    .then(res => res.json())
-    .then(data => {
-        btn.innerHTML = "Beli Sekarang";
-        btn.disabled = false;
-
-        if(data.status === 'error') {
-            alert(data.message);
+    // 2. Confirm Item & Move to Summary
+    function confirmItem() {
+        let userId = document.getElementById('input_user_id').value;
+        let zoneId = document.getElementById('input_zone_id').value;
+        let itemName = document.getElementById('temp_item_name').value;
+        let price = parseInt(document.getElementById('temp_price').value);
+        let isProvider = {{ $isProvider ? 'true' : 'false' }};
+        
+        if (!userId) {
+            alert(isProvider ? "Nomor HP wajib diisi!" : "User ID wajib diisi!");
+            document.getElementById('input_user_id').focus();
             return;
         }
 
-        // Isi Modal
-        document.getElementById('modal-nickname').innerText = data.nickname;
-        document.getElementById('modal-id').innerText = data.user_id + (data.zone_id ? " (" + data.zone_id + ")" : "");
-        document.getElementById('modal-item').innerText = data.product_name;
-        document.getElementById('modal-price').innerText = "Rp " + parseInt(data.price).toLocaleString('id-ID');
+        // Update Sidebar UI
+        document.getElementById('summary-empty').style.display = 'none';
+        document.getElementById('summary-content').style.display = 'block';
+        
+        document.getElementById('summary-item').innerText = itemName;
+        document.getElementById('summary-id').innerText = userId + (zoneId && !isProvider ? " (" + zoneId + ")" : "");
+        document.getElementById('summary-price').innerText = "Rp " + price.toLocaleString('id-ID');
+        
+        closeModal();
+    }
 
-        // Tampilkan Modal
-        document.getElementById('confirmModal').style.display = 'flex';
-    })
-    .catch(err => {
-        btn.innerHTML = "Beli Sekarang";
-        btn.disabled = false;
-        alert("Terjadi kesalahan saat mengecek ID!");
-    });
-});
+    // 3. Select Payment
+    function selectPayment(element, method) {
+        let items = document.querySelectorAll('.payment-box');
+        items.forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById('selected_payment').value = method;
+    }
 
-// KLIK LANJUT BAYAR DI DALAM MODAL
-document.getElementById('btn-lanjut-bayar').addEventListener('click', function() {
-    let sku = document.getElementById('sku').value;
-    let user_id_game = document.querySelector('[name="user_id_game"]').value;
-    let zone_id = document.querySelector('[name="zone_id"]').value;
+    // 4. Checkout Logic (Midtrans)
+    document.getElementById('pay-button').addEventListener('click', function() {
+        let sku = document.getElementById('temp_sku').value;
+        let user_id_game = document.getElementById('input_user_id').value;
+        let zone_id = document.getElementById('input_zone_id').value;
+        let payment_method = document.getElementById('selected_payment').value;
 
-    let btn = this;
-    btn.innerHTML = "Memproses...";
-    btn.disabled = true;
-
-    let formData = new FormData();
-    formData.append('sku', sku);
-    formData.append('user_id_game', user_id_game);
-    formData.append('zone_id', zone_id);
-    formData.append('_token', '{{ csrf_token() }}');
-
-    fetch('{{ url("/checkout") }}', {
-        method: 'POST',
-        body: formData
-    })
-    .then(async res => {
-        if (!res.ok) throw new Error("Server error");
-        return res.json();
-    })
-    .then(data => {
-        btn.innerHTML = "Bayar Sekarang";
-        btn.disabled = false;
-        document.getElementById('confirmModal').style.display = 'none';
-
-        if (!data.snap_token) {
-            alert("Gagal mendapatkan Snap Token!");
+        if (!sku || !user_id_game) {
+            alert("Terjadi kesalahan data. Silakan pilih ulang item.");
             return;
         }
 
-        // 🚀 MIDTRANS POPUP
-        window.snap.pay(data.snap_token, {
-            onSuccess: function(result) { window.location.href = '/success/' + data.order_id; },
-            onPending: function(result) { window.location.href = '/success/' + data.order_id; },
-            onError: function(result) { alert("Pembayaran gagal!"); },
-            onClose: function() { alert('Anda menutup popup tanpa menyelesaikan pembayaran'); }
+        let btn = this;
+        btn.innerHTML = "Memproses...";
+        btn.disabled = true;
+
+        let formData = new FormData();
+        formData.append('sku', sku);
+        formData.append('user_id_game', user_id_game);
+        formData.append('zone_id', zone_id);
+        formData.append('payment_method', payment_method);
+        formData.append('_token', '{{ csrf_token() }}');
+
+        // Note: we skip the check-nickname phase here to be faster and match topupdisini's streamlined flow.
+        // Direct to checkout
+        fetch('{{ url("/checkout") }}', { method: 'POST', body: formData })
+        .then(async res => {
+            if (!res.ok) throw new Error("Server error");
+            return res.json();
+        })
+        .then(data => {
+            btn.innerHTML = "Checkout Sekarang";
+            btn.disabled = false;
+
+            if (!data.snap_token) {
+                alert("Gagal mendapatkan Snap Token!");
+                return;
+            }
+
+            // MIDTRANS POPUP
+            window.snap.pay(data.snap_token, {
+                onSuccess: function(result) { window.location.href = '/success/' + data.order_id; },
+                onPending: function(result) { window.location.href = '/success/' + data.order_id; },
+                onError: function(result) { alert("Pembayaran gagal!"); },
+                onClose: function() { alert('Anda menutup popup tanpa menyelesaikan pembayaran'); }
+            });
+        })
+        .catch(err => {
+            btn.innerHTML = "Checkout Sekarang";
+            btn.disabled = false;
+            alert("Terjadi error saat membuat pesanan!");
         });
-    })
-    .catch(err => {
-        btn.innerHTML = "Bayar Sekarang";
-        btn.disabled = false;
-        alert("Terjadi error saat membuat pesanan!");
     });
-});
-
 </script>
-
 @endpush

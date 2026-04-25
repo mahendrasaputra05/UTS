@@ -192,6 +192,7 @@
         <div class="admin-nav">
             <a href="/admin" class="{{ request()->is('admin') ? 'active' : '' }}">📊 Dashboard</a>
             <a href="/admin/products" class="{{ request()->is('admin/products') ? 'active' : '' }}">📦 Produk & Harga (Digiflazz)</a>
+            <a href="/admin/categories" class="{{ request()->is('admin/categories') ? 'active' : '' }}">🖼️ Kategori & Gambar</a>
             <a href="/admin/transactions" class="{{ request()->is('admin/transactions') ? 'active' : '' }}">🧾 Riwayat Transaksi</a>
             <a href="/admin/settings" class="{{ request()->is('admin/settings') ? 'active' : '' }}">⚙️ Pengaturan API</a>
             <a href="/" style="margin-top: auto; border-left: none; color: #ff4757;">⬅️ Kembali ke Web</a>

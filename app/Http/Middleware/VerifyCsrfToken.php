@@ -12,6 +12,7 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        'api/webhook/midtrans'
+        'api/midtrans/callback',
+        'api/digiflazz/callback'
     ];
 }

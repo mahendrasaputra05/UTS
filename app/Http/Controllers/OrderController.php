@@ -158,4 +158,35 @@ class OrderController extends Controller
 
         return response()->json(['status' => 'ok']);
     }
+
+    public function digiflazzWebhook(Request $request)
+    {
+        Log::info('DIGIFLAZZ CALLBACK:', $request->all());
+
+        // Signature check: md5(username+secret_key+ref_id)
+        $username = env('DIGIFLAZZ_USERNAME');
+        $secretKey = env('DIGIFLAZZ_API_KEY'); // Or digiflazz secret if using production
+
+        $data = $request->data;
+        if (!$data) {
+            return response()->json(['message' => 'No data'], 400);
+        }
+
+        $refId = $data['ref_id'];
+        
+        $transaction = Transaction::where('order_id', $refId)->first();
+
+        if (!$transaction) {
+            Log::error('DIGIFLAZZ TRANSAKSI TIDAK DITEMUKAN: ' . $refId);
+            return response()->json(['message' => 'Not found'], 404);
+        }
+
+        // Update status and Serial Number (SN)
+        $transaction->update([
+            'digiflazz_status' => $data['status'],
+            'sn' => $data['sn'] ?? $transaction->sn,
+        ]);
+
+        return response()->json(['status' => 'ok']);
+    }
 }

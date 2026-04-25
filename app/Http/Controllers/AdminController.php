@@ -40,14 +40,16 @@ class AdminController extends Controller
         
         if (isset($response['data'])) {
             foreach ($response['data'] as $item) {
-                // Digiflazz categories usually map to brand/category
+                // Insert Category
+                \App\Models\Category::firstOrCreate(['name' => $item['brand']]);
+
+                // Insert Product
                 Product::updateOrCreate(
                     ['sku' => $item['buyer_sku_code']],
                     [
                         'game_name' => $item['brand'],
                         'item_name' => $item['product_name'],
                         'price_digiflazz' => $item['price'],
-                        // If it's a new product, add 2000 margin. If it exists, keep old price_sell.
                         'price_sell' => Product::where('sku', $item['buyer_sku_code'])->exists() 
                                         ? Product::where('sku', $item['buyer_sku_code'])->value('price_sell') 
                                         : $item['price'] + 2000,
@@ -55,10 +57,33 @@ class AdminController extends Controller
                     ]
                 );
             }
-            return redirect()->back()->with('success', 'Produk berhasil disinkronisasi dari Digiflazz!');
+            return redirect()->back()->with('success', 'Produk dan Kategori berhasil disinkronisasi dari Digiflazz!');
         }
 
         return redirect()->back()->withErrors('Gagal menarik data dari Digiflazz.');
+    }
+
+    public function categories()
+    {
+        $categories = \App\Models\Category::orderBy('name', 'asc')->paginate(20);
+        return view('admin.categories', compact('categories'));
+    }
+
+    public function updateCategory(Request $request, $id)
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+        ]);
+
+        $category = \App\Models\Category::findOrFail($id);
+
+        if ($request->hasFile('image')) {
+            $imageName = time().'.'.$request->image->extension();  
+            $request->image->move(public_path('images/games'), $imageName);
+            $category->update(['image' => $imageName]);
+        }
+
+        return redirect()->back()->with('success', 'Gambar kategori berhasil diupload!');
     }
 
     public function updateMargin(Request $request, $id)

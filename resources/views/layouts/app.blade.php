@@ -24,8 +24,8 @@
             
             <div class="nav-links">
                 <a href="/" class="{{ request()->is('/') ? 'active' : '' }}">Beranda</a>
-                <a href="#">Daftar Harga</a>
-                <a href="#">Cek Pesanan</a>
+                <a href="/#games">Daftar Harga</a>
+                <a href="/cek-pesanan" class="{{ request()->is('cek-pesanan') ? 'active' : '' }}">Cek Pesanan</a>
                 @auth
                     @if(auth()->user()->role === 'admin')
                         <a href="/admin" class="text-primary font-weight-bold">Admin Panel</a>

@@ -29,6 +29,12 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::post('/midtrans/callback', [OrderController::class, 'webhook'])
     ->name('midtrans.webhook');
 
+// ==========================
+// 🚀 DIGIFLAZZ CALLBACK
+// ==========================
+Route::post('/digiflazz/callback', [OrderController::class, 'digiflazzWebhook'])
+    ->name('digiflazz.webhook');
+
 
 // ==========================
 // 🔍 CEK STATUS TRANSAKSI (optional API)
